@@ -25,6 +25,7 @@ const track = (x, t) => {
 /** One flame at a BOOST point: local +Y runs along the point's direction, as the game builds it. */
 function flame(node, jet) {
   const group = new THREE.Group();
+  group.userData.jet = true;      // kept out of the camera framing
   const d = new THREE.Vector3().fromArray(node.userData.dir || [0, -1, 0]).normalize();
   const z = new THREE.Vector3(1, 0, 0).cross(d);
   if (z.lengthSq() < 1e-6) z.set(0, 0, 1);

@@ -477,14 +477,26 @@ function setFrame(f) {
 }
 
 // ---- camera ----------------------------------------------------------------------------------------
+const _part = new THREE.Box3();
 function bounds() {
   const box = new THREE.Box3();
   rig.updateMatrixWorld(true);
-  rig.traverse(n => { if (n.isMesh && !n.userData.point) box.expandByObject(n); });
+  // the robo and its parts only: hidden pieces (the jet flames under the legs) would stretch the box
+  const walk = n => {
+    if (!n.visible || n.userData.jet) return;
+    if (n.isMesh && !n.userData.point) {       // this mesh alone: expandByObject would take its hidden children too
+      if (!n.geometry.boundingBox) n.geometry.computeBoundingBox();
+      box.union(_part.copy(n.geometry.boundingBox).applyMatrix4(n.matrixWorld));
+    }
+    n.children.forEach(walk);
+  };
+  walk(rig);
   return box;
 }
 
+/** Frame the robo from dir; with no dir, from where the camera already looks (Recenter). */
 function frame(dir = [0.35, 0.15, 1]) {
+  if (dir === null) dir = camera.position.clone().sub(controls.target).toArray();
   const box = bounds();
   if (box.isEmpty()) return;
   box.min.y = Math.min(box.min.y, 0);
@@ -835,8 +847,8 @@ function wire() {
     sel.value = opts[i].value;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   }, { passive: false });
-  $('sel-robo').onchange = e => apply({ robo: +e.target.value }, { reframe: true });
-  $('sel-type').onchange = e => apply({ robo: index.robo.find(r => r.type === +e.target.value).id }, { reframe: true });
+  $('sel-robo').onchange = e => apply({ robo: +e.target.value });
+  $('sel-type').onchange = e => apply({ robo: index.robo.find(r => r.type === +e.target.value).id });
   for (const s of SLOTS) $('sel-' + s).onchange = e => apply({ [s]: +e.target.value });
   $('faceSel').onchange = e => { setFace(+e.target.value); writeHash(); };
   $('sel-motion').onchange = e => apply({ motion: +e.target.value });
@@ -899,6 +911,7 @@ function wire() {
     else if (e.code === 'KeyC') $('chargeBtn').click();
   });
   addEventListener('keyup', e => { if (e.code === 'Space') battle.release(); });
+  $('recenterBtn').onclick = () => frame(null);
   $('frontBtn').onclick = () => frame([0, 0.15, 1]);
   $('sideBtn').onclick = () => frame([1, 0.15, 0]);
   $('backBtn').onclick = () => frame([0, 0.15, -1]);
