@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "custom-robo-n64-viewer",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "5661", "--directory", "docs"],
+      "port": 5661
+    }
+  ]
+}
